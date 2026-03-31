@@ -23,6 +23,7 @@ import org.jf.DexLib2Utils;
 import top.niunaijun.obfuscator.ObfuscationOptions;
 import top.niunaijun.obfuscator.ObfuscationReport;
 import top.niunaijun.obfuscator.ObfuscatorConfiguration;
+import top.niunaijun.obfuscator.SeedRotation;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -44,6 +45,12 @@ public class BlackObfuscatorCmd extends BaseCmd {
 
     @Opt(longOpt = "seed", description = "Obfuscation Seed")
     private long seed = 20260331L;
+
+    @Opt(longOpt = "rotation-key", description = "Key used to derive a rotated obfuscation seed")
+    private String rotationKey;
+
+    @Opt(longOpt = "rotation-scope", description = "Extra scope string when deriving rotated seed")
+    private String rotationScope = "";
 
     @Opt(longOpt = "max-method-insns", description = "Skip methods larger than this statement count")
     private int maxMethodInsns = 8000;
@@ -98,6 +105,8 @@ public class BlackObfuscatorCmd extends BaseCmd {
             checkInput();
 
             input = input.toAbsolutePath();
+            final String inputScope = input.getFileName() == null ? "" : input.getFileName().toString();
+            final long effectiveSeed = SeedRotation.deriveSeed(seed, rotationKey, rotationScope, inputScope);
 
             if (output == null) {
                 output = Paths.get("./", "obf.dex");
@@ -123,7 +132,7 @@ public class BlackObfuscatorCmd extends BaseCmd {
             new Dex2jarCmd(new ObfuscatorConfiguration() {
                 @Override
                 public ObfuscationOptions getOptions() {
-                    return new ObfuscationOptions(depth, seed, maxMethodInsns, !continueOnError);
+                    return new ObfuscationOptions(depth, effectiveSeed, maxMethodInsns, !continueOnError);
                 }
 
                 @Override
