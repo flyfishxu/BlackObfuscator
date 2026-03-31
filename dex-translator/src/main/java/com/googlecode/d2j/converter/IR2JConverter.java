@@ -130,7 +130,7 @@ public class IR2JConverter implements Opcodes {
         asm = new LdcOptimizeAdapter(asm);
         Map<String, Integer> lockMap = new HashMap<String, Integer>();
 
-        IRObfuscator.get(obf).reBuildInstructions(ir);
+        IRObfuscator.create(obf).reBuildInstructions(ir);
 
         int maxLocalIndex = 0;
         for (Local local : ir.locals) {

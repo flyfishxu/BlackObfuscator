@@ -20,6 +20,8 @@ import com.googlecode.d2j.dex.Dex2jar;
 import com.googlecode.d2j.reader.DexFileReader;
 import com.googlecode.dex2jar.ir.ET;
 import org.jf.DexLib2Utils;
+import top.niunaijun.obfuscator.ObfuscationOptions;
+import top.niunaijun.obfuscator.ObfuscationReport;
 import top.niunaijun.obfuscator.ObfuscatorConfiguration;
 
 import java.io.File;
@@ -38,7 +40,19 @@ public class BlackObfuscatorCmd extends BaseCmd {
     }
 
     @Opt(opt = "d", longOpt = "depth", description = "Obfuscator Depth")
-    private int depth;
+    private int depth = 1;
+
+    @Opt(longOpt = "seed", description = "Obfuscation Seed")
+    private long seed = 20260331L;
+
+    @Opt(longOpt = "max-method-insns", description = "Skip methods larger than this statement count")
+    private int maxMethodInsns = 8000;
+
+    @Opt(longOpt = "continue-on-error", hasArg = false, description = "Continue if a method obfuscation fails")
+    private boolean continueOnError = false;
+
+    @Opt(longOpt = "report-file", description = "Json report file path")
+    private Path reportFile;
 
     @Opt(opt = "i", longOpt = "input", description = "Origin Dex File")
     private Path input;
@@ -70,6 +84,7 @@ public class BlackObfuscatorCmd extends BaseCmd {
         File tempJar = null;
         File splitDex = null;
         File obfDex = null;
+        ObfuscationReport report = new ObfuscationReport();
         try {
             if (remainingArgs.length == 0) {
                 usage();
@@ -107,10 +122,14 @@ public class BlackObfuscatorCmd extends BaseCmd {
 
             new Dex2jarCmd(new ObfuscatorConfiguration() {
                 @Override
-                public int getObfDepth() {
-                    return depth;
+                public ObfuscationOptions getOptions() {
+                    return new ObfuscationOptions(depth, seed, maxMethodInsns, !continueOnError);
                 }
 
+                @Override
+                public ObfuscationReport getReport() {
+                    return report;
+                }
             }).doMain("-f", splitDex.getPath(), "-o", tempJar.toString());
             new Jar2Dex().doMain("-f", "-o", obfDex.toString(), tempJar.toString());
             DexLib2Utils.mergerAndCoverDexFile(input.toFile(), obfDex, output.toFile());
@@ -118,6 +137,8 @@ public class BlackObfuscatorCmd extends BaseCmd {
         } catch (Throwable t) {
             t.printStackTrace();
         } finally {
+            report.markFinished();
+            writeReportSafely(report);
             deleteFile(tempJar, splitDex, obfDex);
         }
     }
@@ -228,6 +249,28 @@ public class BlackObfuscatorCmd extends BaseCmd {
             if (file != null) {
                 file.delete();
             }
+        }
+    }
+
+    private void writeReportSafely(ObfuscationReport report) {
+        try {
+            File file;
+            if (reportFile != null) {
+                file = reportFile.toAbsolutePath().toFile();
+            } else if (output != null) {
+                Path parent = output.getParent();
+                if (parent == null) {
+                    file = Paths.get("./", "blackobfuscator-report.json").toFile();
+                } else {
+                    file = parent.resolve("blackobfuscator-report.json").toFile();
+                }
+            } else {
+                file = Paths.get("./", "blackobfuscator-report.json").toFile();
+            }
+            report.writeTo(file);
+            System.out.println("BlackObfuscator Report =====> " + file.getAbsolutePath());
+        } catch (Throwable throwable) {
+            System.err.println("Write report failed: " + throwable.getMessage());
         }
     }
 }

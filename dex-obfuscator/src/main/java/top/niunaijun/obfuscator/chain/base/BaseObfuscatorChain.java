@@ -16,11 +16,14 @@ public abstract class BaseObfuscatorChain implements ObfuscatorChain {
     private int localIndex;
     private IrMethod irMethod;
     protected int depth;
+    protected Random random;
+    protected int passIndex;
     protected ObfuscatorConfiguration obfuscatorConfiguration;
 
     public BaseObfuscatorChain(ObfuscatorConfiguration obfuscatorConfiguration) {
         this.obfuscatorConfiguration = obfuscatorConfiguration;
         this.depth = obfuscatorConfiguration.getObfDepth();
+        this.random = new Random(obfuscatorConfiguration.getSeed());
     }
 
     @Override
@@ -34,7 +37,15 @@ public abstract class BaseObfuscatorChain implements ObfuscatorChain {
     public final RebuildIfResult reBuild(IrMethod ir, Stmt stmt, List<Stmt> origStmts) {
         localIndex = ir.locals.size() * 2;
         irMethod = ir;
+        if (random == null) {
+            random = obfuscatorConfiguration.createRandom(ir.owner, ir.name, getClass().getName(), passIndex);
+        }
         return reBuild0(ir, stmt, origStmts);
+    }
+
+    public void beginPass(IrMethod ir, int passIndex) {
+        this.passIndex = passIndex;
+        this.random = obfuscatorConfiguration.createRandom(ir.owner, ir.name, getClass().getName(), passIndex);
     }
 
     public Local newLocal(String name, String type) {
@@ -50,10 +61,10 @@ public abstract class BaseObfuscatorChain implements ObfuscatorChain {
 //    }
 
     public String randomString(int depth) {
-        int length = (new Random().nextInt(5 ) + 5) * depth;
+        int length = (random.nextInt(5) + 5) * depth;
         StringBuilder stringBuilder = new StringBuilder();
         for (int i = 0; i < length; i++) {
-            stringBuilder.append(ObfDic.dic[new Random().nextInt(ObfDic.dic.length - 1)]);
+            stringBuilder.append(ObfDic.dic[random.nextInt(ObfDic.dic.length - 1)]);
         }
         return stringBuilder.toString();
     }

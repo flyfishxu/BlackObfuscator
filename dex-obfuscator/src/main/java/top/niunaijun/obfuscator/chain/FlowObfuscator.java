@@ -37,7 +37,10 @@ public class FlowObfuscator extends BaseObfuscatorChain {
 
 	@Override
 	public void reBuildEnd(IrMethod ir, List<Stmt> newStmts, List<Stmt> origStmts) {
-		if (ir.traps.size() > 0 || ir.name.equals("<init>")) {
+		if (origStmts.isEmpty()) {
+			return;
+		}
+		if (ir.traps.size() > 0 || ir.name.equals("<init>") || hasMonitorStmt(origStmts)) {
 			newStmts.addAll(origStmts);
 			return;
 		}
@@ -90,10 +93,6 @@ public class FlowObfuscator extends BaseObfuscatorChain {
 		LBlock whileBlock = generateLBlock();
 
 		List<LBlock> origBlocks = getAllBlock(ir.traps, orig);
-		Map<Stmt, LBlock> origBlockMaps = new HashMap<>();
-		for (LBlock origBlock : origBlocks) {
-			origBlockMaps.put(origBlock.getLabelStmt(), origBlock);
-		}
 
 		Set<Stmt> exceptionBlock = new HashSet<>();
 		for (LBlock origBlock : origBlocks) {
@@ -142,6 +141,12 @@ public class FlowObfuscator extends BaseObfuscatorChain {
 		LBlock defaultTarget = generateLBlock();
 		defaultTarget.getStmts().add(Stmts.nGoto(whileBlock.getLabelStmt()));
 
+		if (newBlocks.isEmpty()) {
+			newStmts.clear();
+			newStmts.addAll(origStmts);
+			return;
+		}
+
 		LBlock enter = newBlocks.get(0);
 		int obfIndexI = randomString(depth).hashCode();
 
@@ -174,7 +179,6 @@ public class FlowObfuscator extends BaseObfuscatorChain {
 			if (newBlock.getNextKey().length() != 0) {
 				Stmt stmt = newBlock.getStmts().get(newBlock.getStmts().size() - 1);
 				if (stmt.st != Stmt.ST.GOTO && stmt.st != Stmt.ST.RETURN && stmt.st != Stmt.ST.THROW) {
-					newStmts.addAll(newBlock.getStmts());
 					newStmts.add(Stmts.nAssign(obfStr, Exprs.nString(newBlock.getNextKey())));
 					newStmts.add(Stmts.nGoto(whileBlock.getLabelStmt()));
 				}
@@ -202,6 +206,15 @@ public class FlowObfuscator extends BaseObfuscatorChain {
 
 	private InvokeExpr hashInvoke(Local strLocal) {
 		return Exprs.nInvokeVirtual(new Value[]{strLocal}, "Ljava/lang/String;","hashCode", new String[]{}, "I");
+	}
+
+	private boolean hasMonitorStmt(List<Stmt> stmts) {
+		for (Stmt stmt : stmts) {
+			if (stmt.st == Stmt.ST.LOCK || stmt.st == Stmt.ST.UNLOCK) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private LBlock generateLBlock() {

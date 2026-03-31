@@ -13,7 +13,6 @@ import top.niunaijun.obfuscator.chain.base.BaseObfuscatorChain;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public class SubObfuscator extends BaseObfuscatorChain {
 
@@ -76,7 +75,7 @@ public class SubObfuscator extends BaseObfuscatorChain {
 
                         // seed
                         Local local = newLocal("xor", "I");
-                        newStmts.add(Stmts.nAssign(local, Exprs.nInt(new Random().nextInt(1000))));
+                        newStmts.add(Stmts.nAssign(local, Exprs.nInt(random.nextInt(1000))));
 
                         Local left = newLocal("xor_left", "I");
                         newStmts.add(Stmts.nAssign(left, Exprs.nXor(v2.getOp1(), local, "I")));

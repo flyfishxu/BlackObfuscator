@@ -1,13 +1,12 @@
 description = 'Dex Translator'
 
 dependencies {
-  compile project(':dex-reader')
-  compile project(':dex-ir')
-  compile project(':dex-obfuscator')
-  compile project(':d2j-base-cmd')
-  compile project(":asm")
-  testCompile project(':d2j-smali')
-  testCompile project(':d2j-jasmin')
-  testCompile project(":dx")
+  api project(':dex-reader')
+  api project(':dex-ir')
+  api project(':dex-obfuscator')
+  api project(':d2j-base-cmd')
+  api project(":asm")
+  testImplementation project(':d2j-smali')
+  testImplementation project(':d2j-jasmin')
+  testImplementation project(":dx")
 }
-

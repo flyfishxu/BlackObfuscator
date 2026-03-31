@@ -8,10 +8,10 @@
 
 ## 项目声明
 - 本项目基于 [dex2jar](https://github.com/pxb1988/dex2jar) 进行修改
-- Black系列交流群：390562046（QQ）
 
 ## 注意事项
 - 本项目基于dex2jar，为了出现转换过程中避免不必要的问题，请尽量混淆自己业务的代码，避免其余三方库一起混淆，在混淆规则内提供自己的业务代码路径。
+- 构建环境建议使用 **JDK 17+**。
 
 ## Android Studio插件支持
 目前本项目已集成Android Studio插件，支持打包自动化混淆。详情请移至：[BlackObfuscator-ASPlugin](https://github.com/CodingGay/BlackObfuscator-ASPlugin)
@@ -29,13 +29,20 @@ GUI工具已开发完成，详情请移至：[BlackObfuscator-GUI](https://githu
 -o | 输出dex的路径 
 -a | 规则文件，见下一步骤
 -p | 需要进行混淆的包名
+-s / --seed | 随机种子（保证可复现）
+-m / --max-method-insns | 单方法最大指令阈值（超出自动跳过）
+-c / --continue-on-error | 失败不中断（默认 fail-fast）
+-r / --report-file | JSON 报告输出路径
 
 ```java
     BlackObfuscatorCmd.main("d2j-black-obfuscator",
             "-d", "2",
             "-i", "/Users/milk/Documents/classes.dex",
             "-o", "/Users/milk/Documents/classes_out.dex",
-            "-a", "filter.txt");
+            "-a", "filter.txt",
+            "--seed", "20260331",
+            "--max-method-insns", "8000",
+            "--report-file", "/Users/milk/Documents/obf-report.json");
 ```
 ### 混淆规则
 #### 提供需要混淆的类
@@ -67,10 +74,6 @@ cn.kaicity
 
 ## 感谢
 - [dex2jar](https://github.com/pxb1988/dex2jar)
-
-## 请作者儿子喝奶粉
-![xx](image/wechat.png)
-![xx](image/aliplay.jpg)
 
 ### License
 
